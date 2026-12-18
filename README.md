@@ -1,7 +1,20 @@
 # Лаб 16 — Эцсийн нэгтгэсэн даалгавар
 
-# Оюутны код: B232270037
-# Оюутны нэр: Б. Намуундарь
+- **Овог нэр:** Б. Намуундарь
+- **Оюутны код:** B232270037
+
+`results/versions.txt`:
+
+```text
+openjdk version "17.0.17" 2025-10-21
+OpenJDK Runtime Environment Homebrew (build 17.0.17+0)
+OpenJDK 64-Bit Server VM Homebrew (build 17.0.17+0, mixed mode, sharing)
+Apache Maven 3.9.12 (848fbb4bf2d427b72bdb2471c22fced7ebd9a7a1)
+Maven home: /opt/homebrew/Cellar/maven/3.9.12/libexec
+Java version: 17.0.17, vendor: Homebrew, runtime: /opt/homebrew/Cellar/openjdk@17/17.0.17/libexec/openjdk.jdk/Contents/Home
+Default locale: en_MN, platform encoding: UTF-8
+OS name: "mac os x", version: "15.6", arch: "aarch64", family: "mac"
+```
 
 F.CSA313 Программ хангамжийн чанарын баталгаа ба тест (2026 намар)
 
@@ -24,6 +37,12 @@ mvn test-compile org.pitest:pitest-maven:mutationCoverage   # тайлан: targ
 ```
 
 Дэлгэрэнгүйг лабораторийн удирдамжаас харна уу.
+
+## Тест дизайн
+
+Бөглөсөн EP/BVA хүснэгт ба тестийн төлөвлөгөө (T1–T20): [test-design.md](test-design.md).
+Дизайныг кодоос өмнө тусдаа commit хийсэн: `3c0a115 docs: complete test design before tests` нь PR #1-ийн эхний commit,
+тестүүд (`d28d47b`) ба засварууд үүний дараа орсон (`git log --reverse main`).
 
 ## Олдсон алдаанууд (PR #1)
 
@@ -60,6 +79,22 @@ PIT, `STRONGER` mutator, `TicketPricing`:
 | 55 | weekend мөрийн `/` → `*` (MathMutator; эхлэлд `price / 20` → `price * 20`) | `finalPriceAtBoundaries` `finalPrice(30, true, 10)` |
 | 57 | `groupSize >= 10` → `true` (RemoveConditional ORDER_IF) | `finalPriceAtBoundaries` `finalPrice(30, false, 9)` |
 
-Дүгнэлт: эхлэлийн 8 тест ангийн ДУНД утгыг шалгадаг байсан тул boundary мутантуудын 5/7 амьд үлдсэн
+Товчоор: эхлэлийн 8 тест ангийн ДУНД утгыг шалгадаг байсан тул boundary мутантуудын 5/7 амьд үлдсэн
 (`results/pit-start.txt`: `ConditionalsBoundaryMutator` Generated 7 Killed 2). Зааг утга бүрийн хоёр талыг
 шалгах + сул `assertTrue(... > ...)`-ийн оронд яг утга (`12000`, `10200`) шалгах нь 100% болгосон.
+
+## Дүгнэлт
+
+BVA буюу зааг утгын шинжилгээ хоёр алдааг барьсан: `basePrice(6)` (алдаа #1, `age <= 6`) ба `basePrice(65)` (алдаа #2, `age > 65`) —
+off-by-one алдаа зөвхөн ангийн ирмэг дээр илэрдэг. Гурав дахь алдаа (weekend нэмэгдэл 20%-ийн оронд 5%) нь зааг биш, буруу тогтмол
+бөгөөд хүлээгдэх утгыг спецификациас яг тооцсон тест (`finalPrice(30, true, 1)` = 12000) түүнийг барьсан. Starter-ын 8 "ногоон" тест
+юу ч олоогүй нь EP-ийн ангийн дунд утгуудыг (3, 12, 30, 70) л шалгаж, алдаа амьдардаг 5/6, 64/65 заагийг огт хөндөөгүйтэй холбоотой.
+Мөн `weekendCostsMore` нь зөвхөн чиглэлийг (`>`) шалгадаг сул assert байсан тул 5% ч "нэмэгдсэн" гэж ногоон гарсан.
+Үүний үр дүнд starter дээр мөрийн хамралт 100% (`results/jacoco-start.csv`: `LINE_MISSED = 0`) байсан ч код 3 алдаатай байв.
+Хамралт нь "мөр ажилласан уу" гэдгийг, mutation score нь "кодыг өөрчлөхөд тест унах уу" гэдгийг хэмждэг: starter 100% хамралттай
+атлаа 31 мутантын 8 нь амьд (74%) байсан бөгөөд тэдний 5 нь boundary нөхцлүүд дээр, үүний дотор алдаа #1, #2-ын мөр (36, 42) байв.
+Тест дизайныг кодоос өмнө спецификациас хийж тусдаа commit болгосон нь кодын буруу зан төлөвийг "үнэн" гэж хуулахаас сэргийлсэн.
+Бодит ажилд энэ урсгалыг шаардлагаас EP/BVA хүснэгт гаргах → тест түрүүлж бичих (улаан CI) → алдаа бүрийг тусдаа commit-оор засах →
+хамгаалагдсан main, CI хаалга, PR review гэсэн дарааллаар хэрэглэж, хамралтын зэрэгцээ mutation score-ыг тестийн чанарын хэмжүүр болгоно.
+Гэхдээ 100% mutation score ч бүрэн баталгаа биш — жишээ нь хүүхэд/ахмадын үнэ дээрх weekend + бүлгийн хослол тестлэгдээгүй хэвээр
+(PR #1-ийн self-review-д тэмдэглэсэн).
